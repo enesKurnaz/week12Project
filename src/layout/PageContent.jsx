@@ -3,6 +3,7 @@ import HomePage from '../pages/HomePage';
 import ShopPage from '../pages/ShopPage';
 import ProductDetailPage from '../pages/ProductDetailPage';
 import ContactPage from '../pages/ContactPage';
+import TeamPage from '../pages/TeamPage';
 
 export default function PageContent() {
   return (
@@ -13,6 +14,7 @@ export default function PageContent() {
         <Route path="/product/:id" component={ProductDetailPage} />
         <Route exact path="/product" component={ProductDetailPage} />
         <Route path="/contact" component={ContactPage} />
+        <Route path="/team" component={TeamPage} />
       </Switch>
     </main>
   );

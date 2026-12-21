@@ -105,6 +105,12 @@ export default function Header() {
           <Link to="/pages" className="hover:text-[#252B42]">
             Pages
           </Link>
+          <Link to="/team" className="hover:text-[#252B42]">
+            Team
+          </Link>
+          <Link to="/pages" className="hover:text-[#252B42]">
+            Pages
+          </Link>
         </nav>
 
         {/* Desktop Right Actions */}
