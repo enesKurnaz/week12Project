@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, LayoutGrid, List, ChevronDown } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import ClientsStrip from '../components/ClientsStrip';
+import Pagination from '../components/Pagination';
+
+const API_BASE_URL = 'https://workintech-fe-ecommerce.onrender.com';
+const LIMIT = 25;
 
 const categories = [
   {
@@ -42,133 +46,94 @@ const categories = [
   },
 ];
 
-const shopProducts = [
-  {
-    id: 1,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1507680434567-5739c80be1ac?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 2,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 3,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 4,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 5,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1488161628813-04466f872be2?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 6,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 7,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 8,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 9,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 10,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 11,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 12,
-    title: 'Graphic Design',
-    department: 'English Department',
-    oldPrice: '$16.48',
-    price: '$6.48',
-    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-    image:
-      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=80',
-  },
-];
-
 export default function ShopPage() {
   const [viewMode, setViewMode] = useState('grid');
-  const [sortBy, setSortBy] = useState('popularity');
-  const [currentPage, setCurrentPage] = useState(2);
+  const [sortBy, setSortBy] = useState('');
+  const [filterInput, setFilterInput] = useState('');
+  const [appliedFilter, setAppliedFilter] = useState('');
+
+  const [products, setProducts] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const offset = (currentPage - 1) * LIMIT;
+  const totalPages = Math.ceil(total / LIMIT);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchProducts() {
+      setLoading(true);
+      setError('');
+
+      try {
+        const params = new URLSearchParams({
+          limit: String(LIMIT),
+          offset: String(offset),
+        });
+
+        if (sortBy) params.append('sort', sortBy);
+        if (appliedFilter) params.append('filter', appliedFilter);
+
+        const res = await fetch(
+          `${API_BASE_URL}/products?${params.toString()}`,
+          { signal: controller.signal }
+        );
+
+        if (!res.ok) {
+          throw new Error(`HTTP error: ${res.status}`);
+        }
+
+        const data = await res.json();
+
+        const mappedProducts = (data.products || []).map((item) => ({
+          id: item.id,
+          title: item.name,
+          department: item.description,
+          oldPrice: `$${(item.price * 1.2).toFixed(2)}`,
+          price: `$${Number(item.price).toFixed(2)}`,
+          colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
+          image:
+            item.images?.[0]?.url ||
+            'https://images.unsplash.com/photo-1507680434567-5739c80be1ac?auto=format&fit=crop&w=600&q=80',
+        }));
+
+        setProducts(mappedProducts);
+        setTotal(data.total || 0);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error('Products fetch error:', err);
+          setError('Products could not be loaded. Please try again.');
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchProducts();
+
+    return () => controller.abort();
+  }, [offset, sortBy, appliedFilter]);
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSortChange = (e) => {
+    setSortBy(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleFilterSubmit = (e) => {
+    e.preventDefault();
+    setAppliedFilter(filterInput.trim());
+    setCurrentPage(1);
+  };
 
   return (
     <div className="w-full flex flex-col bg-white">
@@ -214,7 +179,9 @@ export default function ShopPage() {
       {/* 2. Filtre ve Görünüm Çubuğu */}
       <section className="w-full bg-white py-6 px-6">
         <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-6">
-          <p className="text-sm font-bold text-muted">Showing all 12 results</p>
+          <p className="text-sm font-bold text-muted">
+            Showing {products.length} of {total} results
+          </p>
 
           <div className="flex items-center gap-4">
             <span className="text-sm font-bold text-muted">Views:</span>
@@ -244,78 +211,83 @@ export default function ShopPage() {
             </button>
           </div>
 
-          <div className="flex items-center gap-3.5">
+          <form
+            onSubmit={handleFilterSubmit}
+            className="flex flex-wrap items-center justify-center gap-3"
+          >
+            <input
+              type="text"
+              value={filterInput}
+              onChange={(e) => setFilterInput(e.target.value)}
+              placeholder="Search products..."
+              className="bg-[#F9F9F9] border border-[#DDDDDD] rounded px-4 py-3 text-sm text-dark outline-none w-44"
+            />
+
             <div className="relative flex items-center">
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
+                onChange={handleSortChange}
                 aria-label="Sort products"
                 className="appearance-none bg-[#F9F9F9] border border-[#DDDDDD] rounded px-4 pr-10 py-3 text-sm text-muted outline-none cursor-pointer"
               >
-                <option value="popularity">Popularity</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
+                <option value="">Sort By</option>
+                <option value="price:asc">Price: Low to High</option>
+                <option value="price:desc">Price: High to Low</option>
+                <option value="rating:asc">Rating: Low to High</option>
+                <option value="rating:desc">Rating: High to Low</option>
               </select>
               <ChevronDown className="w-4 h-4 text-muted absolute right-3 pointer-events-none" />
             </div>
 
             <button
-              type="button"
+              type="submit"
               className="bg-primary hover:opacity-90 text-white text-sm font-bold px-6 py-3 rounded transition-opacity cursor-pointer"
             >
               Filter
             </button>
-          </div>
+          </form>
         </div>
       </section>
 
-      {/* 3. 12 Ürün Listesi */}
+      {/* 3. Ürün Listesi ve Sayfalama */}
       <section className="w-full bg-white py-10 px-6">
-        <div
-          className={`max-w-6xl mx-auto flex flex-wrap gap-7 ${
-            viewMode === 'list' ? 'flex-col items-center' : 'justify-center'
-          }`}
-        >
-          {shopProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-
-        {/* 4. Sayfalama (Pagination) */}
-        <div className="max-w-6xl mx-auto pt-12 pb-6 flex justify-center">
-          <div className="inline-flex items-center rounded-md border border-[#BDBDBD] overflow-hidden shadow-xs text-sm font-bold">
-            <button
-              type="button"
-              onClick={() => setCurrentPage(1)}
-              className="px-6 py-5 bg-[#F3F3F3] text-[#BDBDBD] hover:text-dark border-r border-[#E8E8E8] cursor-pointer"
-            >
-              First
-            </button>
-
-            {[1, 2, 3].map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`px-5 py-5 border-r border-[#E8E8E8] cursor-pointer transition-colors ${
-                  currentPage === page
-                    ? 'bg-primary text-white'
-                    : 'bg-white text-primary hover:bg-[#F9F9F9]'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              onClick={() => setCurrentPage((prev) => (prev < 3 ? prev + 1 : 3))}
-              className="px-6 py-5 bg-white text-primary hover:bg-[#F9F9F9] cursor-pointer"
-            >
-              Next
-            </button>
+        {loading && (
+          <div className="max-w-6xl mx-auto py-16 flex justify-center">
+            <p className="text-base font-bold text-muted">Loading products...</p>
           </div>
-        </div>
+        )}
+
+        {!loading && error && (
+          <div className="max-w-6xl mx-auto py-16 flex justify-center">
+            <p className="text-base font-bold text-danger">{error}</p>
+          </div>
+        )}
+
+        {!loading && !error && products.length === 0 && (
+          <div className="max-w-6xl mx-auto py-16 flex justify-center">
+            <p className="text-base font-bold text-muted">No products found.</p>
+          </div>
+        )}
+
+        {!loading && !error && products.length > 0 && (
+          <div
+            className={`max-w-6xl mx-auto flex flex-wrap gap-7 ${
+              viewMode === 'list' ? 'flex-col items-center' : 'justify-center'
+            }`}
+          >
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
+
+        {/* 4. Sayfalama (react-paginate) */}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          disabled={loading}
+        />
       </section>
 
       {/* 5. Marka Logoları */}
