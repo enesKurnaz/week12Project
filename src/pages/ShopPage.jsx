@@ -1,52 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { ChevronRight, LayoutGrid, List, ChevronDown } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import ClientsStrip from '../components/ClientsStrip';
 import Pagination from '../components/Pagination';
+import { getCategoryPath } from '../utils/categoryUrl';
 
 const API_BASE_URL = 'https://workintech-fe-ecommerce.onrender.com';
 const LIMIT = 25;
-
-const categories = [
-  {
-    id: 1,
-    title: 'CLOTHS',
-    items: '5 Items',
-    image:
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80',
-  },
-  {
-    id: 2,
-    title: 'CLOTHS',
-    items: '5 Items',
-    image:
-      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=500&q=80',
-  },
-  {
-    id: 3,
-    title: 'CLOTHS',
-    items: '5 Items',
-    image:
-      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=500&q=80',
-  },
-  {
-    id: 4,
-    title: 'CLOTHS',
-    items: '5 Items',
-    image:
-      'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=500&q=80',
-  },
-  {
-    id: 5,
-    title: 'CLOTHS',
-    items: '5 Items',
-    image:
-      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=500&q=80',
-  },
-];
+const FALLBACK_CATEGORY_IMG =
+  'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80';
 
 export default function ShopPage() {
+  const { categoryId } = useParams();
+  const categories = useSelector((state) => state.global?.categories || []);
+
   const [viewMode, setViewMode] = useState('grid');
   const [sortBy, setSortBy] = useState('');
   const [filterInput, setFilterInput] = useState('');
@@ -58,8 +27,20 @@ export default function ShopPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const topCategories = [...categories]
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, 5);
+
+  const activeCategory = categories.find(
+    (cat) => String(cat.id) === String(categoryId)
+  );
+
   const offset = (currentPage - 1) * LIMIT;
   const totalPages = Math.ceil(total / LIMIT);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [categoryId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,6 +55,7 @@ export default function ShopPage() {
           offset: String(offset),
         });
 
+        if (categoryId) params.append('category', categoryId);
         if (sortBy) params.append('sort', sortBy);
         if (appliedFilter) params.append('filter', appliedFilter);
 
@@ -117,7 +99,7 @@ export default function ShopPage() {
     fetchProducts();
 
     return () => controller.abort();
-  }, [offset, sortBy, appliedFilter]);
+  }, [offset, sortBy, appliedFilter, categoryId]);
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -137,39 +119,58 @@ export default function ShopPage() {
 
   return (
     <div className="w-full flex flex-col bg-white">
-      {/* 1. Üst Başlık ve Breadcrumb + 5 Kategori Kartı */}
+      {/* 1. Üst Başlık, Breadcrumb ve En Yüksek Rating'li 5 Kategori */}
       <section className="w-full bg-light-gray pb-12">
         <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col lg:flex-row items-center justify-between gap-6">
-          <h1 className="text-2xl font-bold text-dark">Shop</h1>
+          <h1 className="text-2xl font-bold text-dark">
+            {activeCategory ? activeCategory.title : 'Shop'}
+          </h1>
 
           <nav className="flex items-center gap-3 text-sm font-bold">
             <Link to="/" className="text-dark hover:opacity-80">
               Home
             </Link>
             <ChevronRight className="w-4 h-4 text-[#BDBDBD]" />
-            <span className="text-[#BDBDBD]">Shop</span>
+            {activeCategory ? (
+              <>
+                <Link to="/shop" className="text-dark hover:opacity-80">
+                  Shop
+                </Link>
+                <ChevronRight className="w-4 h-4 text-[#BDBDBD]" />
+                <span className="text-[#BDBDBD]">{activeCategory.title}</span>
+              </>
+            ) : (
+              <span className="text-[#BDBDBD]">Shop</span>
+            )}
           </nav>
         </div>
 
-        {/* 5 Kategori Kartı */}
+        {/* İlk 5 Kategori Kartı (Rating'e Göre) */}
         <div className="max-w-6xl mx-auto px-6 flex flex-col lg:flex-row gap-4">
-          {categories.map((cat) => (
+          {topCategories.map((cat) => (
             <Link
               key={cat.id}
-              to="/shop"
+              to={getCategoryPath(cat)}
               className="relative w-full lg:w-1/5 h-[300px] lg:h-[223px] overflow-hidden flex items-center justify-center group"
             >
               <img
-                src={cat.image}
+                src={cat.img || FALLBACK_CATEGORY_IMG}
                 alt={cat.title}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = FALLBACK_CATEGORY_IMG;
+                }}
                 className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
               />
-              <div className="absolute inset-0 bg-[#212121]/35 group-hover:bg-[#212121]/45 transition-colors" />
-              <div className="relative z-10 flex flex-col items-center text-white gap-2">
-                <h2 className="text-base font-bold tracking-wide">
+              <div className="absolute inset-0 bg-[#212121]/40 group-hover:bg-[#212121]/50 transition-colors" />
+              <div className="relative z-10 flex flex-col items-center text-center text-white gap-1 px-2">
+                <span className="text-xs font-semibold uppercase opacity-90">
+                  {cat.gender === 'k' ? 'Kadın' : 'Erkek'}
+                </span>
+                <h2 className="text-base font-bold tracking-wide uppercase">
                   {cat.title}
                 </h2>
-                <span className="text-sm">{cat.items}</span>
+                <span className="text-sm font-medium">★ {cat.rating}</span>
               </div>
             </Link>
           ))}
@@ -281,7 +282,6 @@ export default function ShopPage() {
           </div>
         )}
 
-        {/* 4. Sayfalama (react-paginate) */}
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
@@ -290,7 +290,7 @@ export default function ShopPage() {
         />
       </section>
 
-      {/* 5. Marka Logoları */}
+      {/* 4. Marka Logoları */}
       <ClientsStrip />
     </div>
   );
