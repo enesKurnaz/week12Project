@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
-
+import { useDispatch } from 'react-redux';
+import { addToCart } from '../store/actions/shoppingCartActions';
 export default function ProductCard({
   product,
   align = 'center',
   showColors = true,
 }) {
+  const dispatch = useDispatch();
   const isLeft = align === 'left';
 
   return (
@@ -45,7 +47,18 @@ export default function ProductCard({
               />
             ))}
           </div>
-        )}
+          )}
+          <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dispatch(addToCart(product));
+          }}
+          className="mt-3 w-full py-2 px-4 bg-[#23A6F0] hover:opacity-90 text-white text-xs font-bold rounded transition-opacity cursor-pointer"
+        >
+          Add to Cart
+        </button>
       </div>
     </Link>
   );

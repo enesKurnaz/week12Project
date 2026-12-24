@@ -1,31 +1,42 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { ChevronRight, LayoutGrid, List, ChevronDown } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  ChevronRight,
+  LayoutGrid,
+  List,
+  ChevronDown,
+  Loader2,
+} from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import ClientsStrip from '../components/ClientsStrip';
 import Pagination from '../components/Pagination';
 import { getCategoryPath } from '../utils/categoryUrl';
+import { fetchProducts } from '../store/actions/productActions';
 
-const API_BASE_URL = 'https://workintech-fe-ecommerce.onrender.com';
 const LIMIT = 25;
 const FALLBACK_CATEGORY_IMG =
   'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80';
+const FALLBACK_PRODUCT_IMG =
+  'https://images.unsplash.com/photo-1507680434567-5739c80be1ac?auto=format&fit=crop&w=600&q=80';
 
 export default function ShopPage() {
   const { categoryId } = useParams();
+  const dispatch = useDispatch();
+
   const categories = useSelector((state) => state.global?.categories || []);
+  const { productList, total, fetchState } = useSelector(
+    (state) => state.product
+  );
 
   const [viewMode, setViewMode] = useState('grid');
   const [sortBy, setSortBy] = useState('');
   const [filterInput, setFilterInput] = useState('');
   const [appliedFilter, setAppliedFilter] = useState('');
-
-  const [products, setProducts] = useState([]);
-  const [total, setTotal] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+
+  const loading = fetchState === 'FETCHING';
+  const hasError = fetchState === 'FAILED';
 
   const topCategories = [...categories]
     .sort((a, b) => b.rating - a.rating)
@@ -43,63 +54,27 @@ export default function ShopPage() {
   }, [categoryId]);
 
   useEffect(() => {
-    const controller = new AbortController();
+    dispatch(
+      fetchProducts({
+        limit: LIMIT,
+        offset,
+        category: categoryId,
+        sort: sortBy,
+        filter: appliedFilter,
+      })
+    );
+  }, [dispatch, offset, categoryId, sortBy, appliedFilter]);
 
-    async function fetchProducts() {
-      setLoading(true);
-      setError('');
-
-      try {
-        const params = new URLSearchParams({
-          limit: String(LIMIT),
-          offset: String(offset),
-        });
-
-        if (categoryId) params.append('category', categoryId);
-        if (sortBy) params.append('sort', sortBy);
-        if (appliedFilter) params.append('filter', appliedFilter);
-
-        const res = await fetch(
-          `${API_BASE_URL}/products?${params.toString()}`,
-          { signal: controller.signal }
-        );
-
-        if (!res.ok) {
-          throw new Error(`HTTP error: ${res.status}`);
-        }
-
-        const data = await res.json();
-
-        const mappedProducts = (data.products || []).map((item) => ({
-          id: item.id,
-          title: item.name,
-          department: item.description,
-          oldPrice: `$${(item.price * 1.2).toFixed(2)}`,
-          price: `$${Number(item.price).toFixed(2)}`,
-          colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
-          image:
-            item.images?.[0]?.url ||
-            'https://images.unsplash.com/photo-1507680434567-5739c80be1ac?auto=format&fit=crop&w=600&q=80',
-        }));
-
-        setProducts(mappedProducts);
-        setTotal(data.total || 0);
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          console.error('Products fetch error:', err);
-          setError('Products could not be loaded. Please try again.');
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    fetchProducts();
-
-    return () => controller.abort();
-  }, [offset, sortBy, appliedFilter, categoryId]);
+  const mappedProducts = productList.map((item) => ({
+    ...item,
+    id: item.id,
+    title: item.name,
+    department: item.description,
+    oldPrice: `$${(Number(item.price) * 1.2).toFixed(2)}`,
+    price: `$${Number(item.price).toFixed(2)}`,
+    colors: ['#23A6F0', '#23856D', '#E77C40', '#252B42'],
+    image: item.images?.[0]?.url || FALLBACK_PRODUCT_IMG,
+  }));
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -181,7 +156,7 @@ export default function ShopPage() {
       <section className="w-full bg-white py-6 px-6">
         <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-6">
           <p className="text-sm font-bold text-muted">
-            Showing {products.length} of {total} results
+            Showing {mappedProducts.length} of {total} results
           </p>
 
           <div className="flex items-center gap-4">
@@ -250,33 +225,36 @@ export default function ShopPage() {
         </div>
       </section>
 
-      {/* 3. Ürün Listesi ve Sayfalama */}
+      {/* 3. Ürün Listesi, Loading Spinner ve Sayfalama */}
       <section className="w-full bg-white py-10 px-6">
         {loading && (
-          <div className="max-w-6xl mx-auto py-16 flex justify-center">
-            <p className="text-base font-bold text-muted">Loading products...</p>
+          <div className="max-w-6xl mx-auto py-20 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-10 h-10 text-[#23A6F0] animate-spin" />
+            <p className="text-sm font-bold text-muted">Loading products...</p>
           </div>
         )}
 
-        {!loading && error && (
+        {!loading && hasError && (
           <div className="max-w-6xl mx-auto py-16 flex justify-center">
-            <p className="text-base font-bold text-danger">{error}</p>
+            <p className="text-base font-bold text-red-600">
+              Products could not be loaded. Please try again.
+            </p>
           </div>
         )}
 
-        {!loading && !error && products.length === 0 && (
+        {!loading && !hasError && mappedProducts.length === 0 && (
           <div className="max-w-6xl mx-auto py-16 flex justify-center">
             <p className="text-base font-bold text-muted">No products found.</p>
           </div>
         )}
 
-        {!loading && !error && products.length > 0 && (
+        {!loading && !hasError && mappedProducts.length > 0 && (
           <div
             className={`max-w-6xl mx-auto flex flex-wrap gap-7 ${
               viewMode === 'list' ? 'flex-col items-center' : 'justify-center'
             }`}
           >
-            {products.map((product) => (
+            {mappedProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>

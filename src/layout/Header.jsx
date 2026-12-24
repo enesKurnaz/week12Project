@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { LogOut } from 'lucide-react'; // mevcut lucide-react import listesine ekle
 import GravatarAvatar from '../components/GravatarAvatar';
 import { logoutUser } from '../store/actions/clientActions';
+import CartDropdown from '../components/CartDropdown';
 import { Link } from 'react-router-dom';
 import {
   Phone,
@@ -89,7 +90,7 @@ const isLoggedIn = Boolean(user?.email);
         {/* Mobile Right Controls */}
         <div className="flex lg:hidden items-center gap-5 text-[#252B42]">
           <Search className="w-5 h-5 cursor-pointer" />
-          <ShoppingCart className="w-5 h-5 cursor-pointer" />
+          <CartDropdown />
           <button
             type="button"
             aria-label="Toggle Menu"
@@ -229,10 +230,7 @@ const isLoggedIn = Boolean(user?.email);
           <button type="button" aria-label="Search" className="cursor-pointer hover:opacity-80">
             <Search className="w-4 h-4" />
           </button>
-          <button type="button" aria-label="Cart" className="flex items-center gap-1 cursor-pointer hover:opacity-80">
-            <ShoppingCart className="w-4 h-4" />
-            <span className="text-xs font-normal">1</span>
-          </button>
+          <CartDropdown />
           <button type="button" aria-label="Favorites" className="flex items-center gap-1 cursor-pointer hover:opacity-80">
             <Heart className="w-4 h-4" />
             <span className="text-xs font-normal">1</span>
